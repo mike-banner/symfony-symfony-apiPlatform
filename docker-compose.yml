@@ -1,0 +1,52 @@
+services:
+  app:
+    build: .
+    container_name: symfony_library_app
+    working_dir: /var/www/html
+    volumes:
+      - ./:/var/www/html
+    networks:
+      - symfony_library_network
+    depends_on:
+      - db
+
+  nginx:
+    image: nginx:alpine
+    container_name: symfony_library_nginx
+    ports:
+      - "8080:80"
+    volumes:
+      - ./:/var/www/html
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf
+    depends_on:
+      - app
+    networks:
+      - symfony_library_network
+
+  db:
+    image: postgres:15-alpine
+    container_name: symfony_library_postgres
+    environment:
+      POSTGRES_DB: symfony_library_db
+      POSTGRES_USER: symfony_library_user
+      POSTGRES_PASSWORD: symfony_library_pass
+    ports:
+      - "5433:5432"  # Port différent pour éviter les conflits
+    volumes:
+      - symfony_library_postgres_data:/var/lib/postgresql/data
+    networks:
+      - symfony_library_network
+
+  adminer:
+    image: adminer
+    container_name: symfony_library_adminer
+    ports:
+      - "8082:8080"  # Port différent
+    networks:
+      - symfony_library_network
+
+volumes:
+  symfony_library_postgres_data:
+
+networks:
+  symfony_library_network:
