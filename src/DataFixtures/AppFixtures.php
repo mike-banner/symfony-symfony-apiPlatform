@@ -2,10 +2,15 @@
 
 namespace App\DataFixtures;
 
-use App\Entity\Author;
-use App\Entity\Book;
-use App\Entity\Category;
-use App\Entity\User;
+use App\Entity\Ecommerce\Inventory;
+use App\Entity\Ecommerce\Order;
+use App\Entity\Ecommerce\OrderItem;
+use App\Entity\Library\Author;
+use App\Entity\Library\Book;
+use App\Entity\Library\Category;
+use App\Entity\Library\Publisher;
+use App\Entity\Library\Review;
+use App\Entity\User\User;
 use Doctrine\Bundle\FixturesBundle\Fixture;
 use Doctrine\Persistence\ObjectManager;
 use Faker\Factory;
@@ -39,7 +44,7 @@ class AppFixtures extends Fixture
             $manager->persist($category);
         }
 
-        // 2. Créer les auteurs célèbres
+        // 2. Créer les auteurs
         $authors = [];
         $famousAuthors = [
             ['Isaac Asimov', 'Maître de la science-fiction', '1920-01-02', 'Américain'],
@@ -62,7 +67,6 @@ class AppFixtures extends Fixture
             $manager->persist($author);
         }
 
-        // Ajouter quelques auteurs générés par Faker
         for ($i = 0; $i < 12; $i++) {
             $author = new Author();
             $author->setName($faker->name());
@@ -75,7 +79,22 @@ class AppFixtures extends Fixture
             $manager->persist($author);
         }
 
-        // 3. Créer des livres célèbres + livres générés
+        // 3. Créer les éditeurs (Publishers)
+        $publishers = [];
+        $publisherNames = ['Gallimard', 'Hachette', 'Penguin', 'HarperCollins', 'Simon & Schuster', 'Flammarion', 'Albin Michel'];
+        
+        foreach ($publisherNames as $name) {
+            $publisher = new Publisher();
+            $publisher->setName($name);
+            $publisher->setAddress($faker->address());
+            $publisher->setWebsite($faker->url());
+            $publisher->setFoundedYear($faker->numberBetween(1800, 2000));
+            $publisher->setCountry($faker->country());
+            $publishers[] = $publisher;
+            $manager->persist($publisher);
+        }
+
+        // 4. Créer des livres
         $famousBooks = [
             ['Fondation', '978-2-07-029552-3', '1951-05-01', 244, 'Premier tome de la saga Fondation', 4.5],
             ['1984', '978-2-07-036822-5', '1949-06-08', 376, 'Dystopie totalitaire prophétique', 4.7],
@@ -86,7 +105,9 @@ class AppFixtures extends Fixture
         ];
 
         $books = [];
-        foreach ($famousBooks as $i => [$title, $isbn, $date, $pages, $desc, $rating]) {
+        
+        // Helper pour créer un livre
+        $createBook = function($title, $isbn, $date, $pages, $desc, $rating) use ($manager, $faker, $categories, $authors, $publishers, &$books) {
             $book = new Book();
             $book->setTitle($title);
             $book->setIsbn($isbn);
@@ -95,8 +116,8 @@ class AppFixtures extends Fixture
             $book->setDescription($desc);
             $book->setRating($rating);
             $book->setCategory($faker->randomElement($categories));
+            $book->setPublisher($faker->randomElement($publishers));
             
-            // Associer 1-3 auteurs
             $numAuthors = $faker->numberBetween(1, 3);
             $bookAuthors = $faker->randomElements($authors, $numAuthors);
             foreach ($bookAuthors as $author) {
@@ -105,40 +126,47 @@ class AppFixtures extends Fixture
             
             $books[] = $book;
             $manager->persist($book);
-        }
 
-        // Générer 40 livres supplémentaires avec Faker
-        for ($i = 0; $i < 40; $i++) {
-            $book = new Book();
-            $book->setTitle($faker->sentence(3, true));
-            $book->setIsbn($faker->isbn13());
-            $book->setPublishedAt($faker->dateTimeBetween('-50 years', 'now'));
-            $book->setPages($faker->numberBetween(100, 800));
-            $book->setDescription($faker->realText($faker->numberBetween(100, 300)));
-            $book->setRating($faker->randomFloat(1, 1, 5));
-            $book->setCategory($faker->randomElement($categories));
-            
-            // 1-2 auteurs par livre
-            $numAuthors = $faker->numberBetween(1, 2);
-            $bookAuthors = $faker->randomElements($authors, $numAuthors);
-            foreach ($bookAuthors as $author) {
-                $book->addAuthor($author);
+            // Créer l'inventaire pour ce livre
+            $inventory = new Inventory();
+            $inventory->setBook($book);
+            $inventory->setQuantity($faker->numberBetween(0, 100));
+            $inventory->setReservedQuantity(0);
+            $inventory->setMinThreshold(5);
+            $inventory->setPrice($faker->randomFloat(2, 10, 50));
+            if ($faker->boolean(20)) {
+                $inventory->setSalePrice($faker->randomFloat(2, 5, 9));
             }
-            
-            $books[] = $book;
-            $manager->persist($book);
+            $manager->persist($inventory);
+        };
+
+        foreach ($famousBooks as [$title, $isbn, $date, $pages, $desc, $rating]) {
+            $createBook($title, $isbn, $date, $pages, $desc, $rating);
         }
 
-        // 4. Créer des utilisateurs
+        for ($i = 0; $i < 40; $i++) {
+            $createBook(
+                $faker->sentence(3, true),
+                $faker->isbn13(),
+                $faker->dateTimeBetween('-50 years', 'now')->format('Y-m-d'),
+                $faker->numberBetween(100, 800),
+                $faker->realText($faker->numberBetween(100, 300)),
+                $faker->randomFloat(1, 1, 5)
+            );
+        }
+
+        // 5. Créer des utilisateurs
         $users = [];
-        for ($i = 0; $i < 8; $i++) {
+        for ($i = 0; $i < 10; $i++) {
             $user = new User();
             $user->setUsername($faker->userName());
+            $user->setFirstName($faker->firstName()); 
+            $user->setLastName($faker->lastName());  
             $user->setEmail($faker->unique()->email());
-            $user->setPassword(password_hash('password', PASSWORD_BCRYPT)); // Mot de passe simple pour test
-            
-            // Ajouter des livres favoris (2-8 livres par utilisateur)
-            $favoriteBooks = $faker->randomElements($books, $faker->numberBetween(2, 8));
+            $user->setPassword(password_hash('password', PASSWORD_BCRYPT));
+            $user->setRoles(['ROLE_USER']);
+
+            $favoriteBooks = $faker->randomElements($books, $faker->numberBetween(0, 5));
             foreach ($favoriteBooks as $book) {
                 $user->addFavoriteBook($book);
             }
@@ -147,13 +175,60 @@ class AppFixtures extends Fixture
             $manager->persist($user);
         }
 
-        // Sauvegarder tout
+        // Admin
+        $admin = new User();
+        $admin->setUsername('admin');
+        $admin->setFirstName('Admin');
+        $admin->setLastName('User');
+        $admin->setEmail('admin@example.com');
+        $admin->setPassword(password_hash('admin123', PASSWORD_BCRYPT));
+        $admin->setRoles(['ROLE_ADMIN']);
+        $manager->persist($admin);
+
+        // 6. Créer des Reviews
+        foreach ($books as $book) {
+            $numReviews = $faker->numberBetween(0, 5);
+            for ($j = 0; $j < $numReviews; $j++) {
+                $review = new Review();
+                $review->setBook($book);
+                $review->setUser($faker->randomElement($users));
+                $review->setRating($faker->numberBetween(1, 5));
+                $review->setComment($faker->realText(100));
+                $manager->persist($review);
+            }
+        }
+
+        // 7. Créer des Commandes (Orders)
+        foreach ($users as $user) {
+            $numOrders = $faker->numberBetween(0, 3);
+            for ($k = 0; $k < $numOrders; $k++) {
+                $order = new Order();
+                $order->setUser($user);
+                $order->setStatus($faker->randomElement(['pending', 'confirmed', 'shipped', 'delivered', 'cancelled']));
+                $order->setShippingAddress($faker->address());
+                $order->setNotes($faker->boolean(30) ? $faker->sentence() : null);
+                
+                // Ajouter des items à la commande
+                $numItems = $faker->numberBetween(1, 5);
+                $orderBooks = $faker->randomElements($books, $numItems);
+                
+                foreach ($orderBooks as $book) {
+                    $orderItem = new OrderItem();
+                    $orderItem->setBook($book);
+                    $orderItem->setQuantity($faker->numberBetween(1, 3));
+                    // Prix unitaire au moment de la commande (simulé)
+                    $orderItem->setUnitPrice((string)$faker->randomFloat(2, 10, 50));
+                    
+                    $order->addOrderItem($orderItem);
+                    $manager->persist($orderItem);
+                }
+                
+                $manager->persist($order);
+            }
+        }
+
         $manager->flush();
 
-        echo "✅ Fixtures chargées avec succès !\n";
-        echo "📚 " . count($categories) . " catégories créées\n";
-        echo "👥 " . count($authors) . " auteurs créés\n"; 
-        echo "📖 " . count($books) . " livres créés\n";
-        echo "🧑‍💻 " . count($users) . " utilisateurs créés\n";
+        echo "✅ Fixtures complètes chargées avec succès !\n";
     }
 }
