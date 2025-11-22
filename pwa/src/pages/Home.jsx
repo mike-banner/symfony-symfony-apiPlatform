@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ArrowRight, Book, Users, Star, Package } from 'lucide-react';
 
 export default function Home() {
@@ -52,12 +53,12 @@ export default function Home() {
                         Your modern gateway to a universe of books. Manage inventory, track orders, and discover new authors.
                     </p>
                     <div style={{ display: 'flex', gap: '1rem', justifyContent: 'center' }}>
-                        <button className="btn btn-primary" style={{ padding: '0.75rem 1.5rem', fontSize: '1.1rem' }}>
+                        <Link to="/books" className="btn btn-primary" style={{ padding: '0.75rem 1.5rem', fontSize: '1.1rem', textDecoration: 'none', display: 'inline-block' }}>
                             Browse Collection
-                        </button>
-                        <button className="btn" style={{ padding: '0.75rem 1.5rem', fontSize: '1.1rem', border: '1px solid var(--border)', color: 'var(--text-primary)' }}>
+                        </Link>
+                        <a href="http://localhost:8085/api" className="btn" style={{ padding: '0.75rem 1.5rem', fontSize: '1.1rem', border: '1px solid var(--border)', color: 'var(--text-primary)', textDecoration: 'none', display: 'inline-block' }}>
                             Documentation
-                        </button>
+                        </a>
                     </div>
                 </div>
 
@@ -73,15 +74,15 @@ export default function Home() {
                 <h2 style={{ fontSize: '2rem', marginBottom: '1.5rem' }}>Featured Categories</h2>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: '1.5rem' }}>
                     {['Science Fiction', 'Fantasy', 'Thriller'].map(cat => (
-                        <div key={cat} className="card" style={{ cursor: 'pointer' }}>
+                        <Link key={cat} to="/categories" className="card" style={{ cursor: 'pointer', textDecoration: 'none', display: 'block' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-                                <h3 style={{ margin: 0 }}>{cat}</h3>
+                                <h3 style={{ margin: 0, color: 'var(--text-primary)' }}>{cat}</h3>
                                 <ArrowRight size={20} color="var(--accent)" />
                             </div>
                             <p style={{ color: 'var(--text-secondary)', margin: 0 }}>
                                 Explore our curated collection of {cat.toLowerCase()} masterpieces.
                             </p>
-                        </div>
+                        </Link>
                     ))}
                 </div>
             </div>

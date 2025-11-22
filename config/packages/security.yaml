@@ -40,6 +40,9 @@ security:
         - { path: ^/api$, roles: PUBLIC_ACCESS }
         - { path: ^/api/swagger, roles: PUBLIC_ACCESS }
 
+        # Public access for Library resources (Read-only)
+        - { path: ^/api/(books|authors|categories|publishers|reviews), methods: [GET], roles: PUBLIC_ACCESS }
+
         # Création de user protégée
         - { path: ^/api/users, roles: IS_AUTHENTICATED_FULLY, methods: [POST] }
 
